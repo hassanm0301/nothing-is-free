@@ -20,6 +20,12 @@
       the ringer cycle's silent step need. Granted by the user in Settings.
     -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- Essential key: Quick photo takes a picture with the back camera. Asked for when it is picked. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- The camera permission alone would hide the app from phones without one. -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
 
     <queries>
         <!-- Essential key: the apps a gesture can open. -->
@@ -189,6 +195,19 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/essential_key_service" />
         </service>
+
+        <!--
+          Essential key: Quick photo's fallback where Android keeps the camera from the key's
+          service. Invisible and in a task of its own, so it never brings the app's screens up.
+        -->
+        <activity
+            android:name=".essentialkey.camera.QuickPhotoActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.NothingIsFree.Invisible" />
 
         <!--
           Essential key: hands this app Shizuku's binder, so the default functions can be turned

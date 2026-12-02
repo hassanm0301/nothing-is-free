@@ -35,8 +35,15 @@ sealed interface KeyAction {
 
         LAUNCH_APP("launch_app", Group.OPEN, "Open an app", "Any app on the phone"),
         OPEN_LINK("open_link", Group.OPEN, "Open a link", "A web page, a deep link, a phone number or an intent: URI"),
-        CAMERA("open_camera", Group.OPEN, "Camera", "Opens the camera, ready for a photo"),
         ASSISTANT("voice_assistant", Group.OPEN, "Voice assistant", "Starts the phone's voice assistant"),
+
+        CAMERA("open_camera", Group.CAMERA, "Camera", "Opens the camera, ready for a photo"),
+        QUICK_PHOTO(
+            "quick_photo",
+            Group.CAMERA,
+            "Quick photo",
+            "Takes a photo with the back camera straight away, without opening the camera app",
+        ),
 
         FLASHLIGHT("toggle_flashlight", Group.TOGGLE, "Flashlight", "Turns the torch on or off"),
         RINGER_CYCLE("ringer_cycle", Group.TOGGLE, "Ring · vibrate · silent", "Steps the ringer to its next mode"),
@@ -72,6 +79,7 @@ sealed interface KeyAction {
     enum class Group(val title: String) {
         NONE("Off"),
         OPEN("Open"),
+        CAMERA("Camera"),
         TOGGLE("Switch"),
         MEDIA("Media"),
         SYSTEM("System"),
