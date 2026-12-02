@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
@@ -19,10 +20,7 @@ import android.view.KeyEvent
 import android.widget.Toast
 import androidx.core.net.toUri
 import io.github.hassanm0301.nothingisfree.essentialkey.KeyAction.Kind
-import io.github.hassanm0301.nothingisfree.essentialkey.camera.PhotoResult
-import io.github.hassanm0301.nothingisfree.essentialkey.camera.QuickPhoto
-import io.github.hassanm0301.nothingisfree.essentialkey.camera.QuickPhotoActivity
-import io.github.hassanm0301.nothingisfree.essentialkey.camera.message
+import io.github.hassanm0301.nothingisfree.essentialkey.shutter.CameraShutter
 import java.net.URISyntaxException
 
 /**
@@ -35,6 +33,7 @@ class ActionExecutor(private val service: AccessibilityService) {
     private val camera = service.getSystemService(CameraManager::class.java)
     private val notifications = service.getSystemService(NotificationManager::class.java)
     private val keyguard = service.getSystemService(KeyguardManager::class.java)
+    private val shutter = CameraShutter(service)
 
     /** The torch's real state, kept up to date so the quick settings tile and this agree. */
     private val torchOn = mutableMapOf<String, Boolean>()
@@ -56,6 +55,7 @@ class ActionExecutor(private val service: AccessibilityService) {
 
     fun release() {
         camera?.unregisterTorchCallback(torchCallback)
+        shutter.cancel()
     }
 
     fun execute(action: KeyAction) {
@@ -134,30 +134,31 @@ class ActionExecutor(private val service: AccessibilityService) {
         start(intent, "Nothing on the phone opens that link")
     }
 
-    private fun openCamera() {
-        // Over the lock screen the camera opens in its locked mode, as from the lock screen's shortcut.
-        val action = if (keyguard?.isKeyguardLocked == true) {
+    /** Over the lock screen the camera opens in its locked mode, as from the lock screen's shortcut. */
+    private fun cameraIntent(): Intent = Intent(
+        if (keyguard?.isKeyguardLocked == true) {
             MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE
         } else {
             MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA
-        }
-        start(Intent(action), "No camera app found")
+        },
+    )
+
+    private fun openCamera() {
+        start(cameraIntent(), "No camera app found")
     }
 
     /**
-     * Straight from this service, with no screen in the way, unless Android has refused that before:
-     * then from an invisible activity, which costs the hop to the foreground.
+     * Opens the camera app in photo mode and presses its shutter as soon as it shows. The camera
+     * app's package is worked out first, so only its window is searched for the button.
      */
     private fun quickPhoto() {
-        if (QuickPhoto.blockedInBackground) return quickPhotoActivity()
-        QuickPhoto.take(service, inBackground = true) { result ->
-            if (result == PhotoResult.BLOCKED) quickPhotoActivity() else result.message()?.let(::toast)
-        }
-    }
-
-    private fun quickPhotoActivity() {
-        val intent = Intent(service, QuickPhotoActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
-        start(intent, "Couldn't start the camera")
+        val intent = cameraIntent()
+        if (!tryStart(intent)) return toast("No camera app found")
+        val cameraPackage = service.packageManager
+            .resolveActivity(intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()))
+            ?.activityInfo?.packageName
+            ?.takeIf { it != "android" } // Android's "open with" chooser: the camera isn't known yet.
+        shutter.press(cameraPackage) { toast("Couldn't find the camera's shutter button") }
     }
 
     private fun openAssistant() {

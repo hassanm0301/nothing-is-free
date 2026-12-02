@@ -19,10 +19,11 @@ Four tabs:
     an edge, with charging and battery saver dots. **Battery ring**: the whole outer edge is lit
     when full and empties from the top, clockwise or anticlockwise, as the charge drops.
 - **Essential key** – give the Essential Key's single, double, triple and long press each an
-  action, from an accessibility service that sees key presses only. Actions: open an app, open any
-  link or `intent:` URI, camera, **quick photo** (a photo with the back camera straight away, without
-  opening the camera app: the camera starts opening on the key's first press, while the gesture is
-  still being worked out, and the photo lands in DCIM/Camera; needs the camera permission), voice
+  action, from an accessibility service that watches key presses (and, for Quick photo only, the
+  camera app's window). Actions: open an app, open any
+  link or `intent:` URI, camera, **quick photo** (opens the camera app in photo mode and taps its
+  shutter as soon as it shows: the service finds the button in the camera app's window by its id or
+  label, which is why it may read window content and perform gestures, for that alone), voice
   assistant, flashlight, ring/vibrate/silent, Do Not Disturb,
   mute media, play/pause, next/previous track, volume panel, screenshot, lock screen, notifications,
   quick settings, recent apps, home, back, power menu and split screen. **Default functions**
