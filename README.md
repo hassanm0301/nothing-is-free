@@ -20,7 +20,10 @@ Four tabs:
     when full and empties from the top, clockwise or anticlockwise, as the charge drops.
 - **Essential key** – give the Essential Key's single, double, triple and long press each an
   action, from an accessibility service that sees key presses only. Actions: open an app, open any
-  link or `intent:` URI, camera, voice assistant, flashlight, ring/vibrate/silent, Do Not Disturb,
+  link or `intent:` URI, camera, **quick photo** (a photo with the back camera straight away, without
+  opening the camera app: the camera starts opening on the key's first press, while the gesture is
+  still being worked out, and the photo lands in DCIM/Camera; needs the camera permission), voice
+  assistant, flashlight, ring/vibrate/silent, Do Not Disturb,
   mute media, play/pause, next/previous track, volume panel, screenshot, lock screen, notifications,
   quick settings, recent apps, home, back, power menu and split screen. **Default functions**
   shows Nothing's own key handlers (Essential Space, Recorder, Essential intelligence) and turns

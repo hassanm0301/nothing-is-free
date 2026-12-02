@@ -1,10 +1,15 @@
 package io.github.hassanm0301.nothingisfree.ui.essentialkey
 
+import android.Manifest
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -36,6 +41,7 @@ import io.github.hassanm0301.nothingisfree.essentialkey.HapticStrength
 import io.github.hassanm0301.nothingisfree.essentialkey.KeyAction
 import io.github.hassanm0301.nothingisfree.essentialkey.KeyGesture
 import io.github.hassanm0301.nothingisfree.essentialkey.KeyHaptics
+import io.github.hassanm0301.nothingisfree.essentialkey.camera.QuickPhoto
 import io.github.hassanm0301.nothingisfree.essentialkey.title
 import io.github.hassanm0301.nothingisfree.essentialkey.unlock.DefaultFunctions
 import io.github.hassanm0301.nothingisfree.essentialkey.unlock.UnlockStatus
@@ -108,6 +114,14 @@ private fun KeyList(insets: PaddingValues, onPick: (KeyGesture) -> Unit, onOpen:
     val defaults = rememberOnResume(DefaultFunctions::status)
     val dndAccess = rememberOnResume { c ->
         c.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
+    }
+    val cameraAccess = rememberOnResume(QuickPhoto::hasPermission)
+    val activity = LocalActivity.current
+    val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // Android stops asking after the second no: then only App info can grant it.
+        if (!granted && activity?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) == false) {
+            context.startActivity(appInfo(context))
+        }
     }
     val keyHaptics = remember { KeyHaptics(context) }
 
@@ -217,8 +231,26 @@ private fun KeyList(insets: PaddingValues, onPick: (KeyGesture) -> Unit, onOpen:
                 subtitle = if (onlyUnlocked) "The key does nothing on the lock screen" else "Works on the lock screen too",
                 trailing = { NothingSwitch(onlyUnlocked, EssentialKeyPreferences::setOnlyWhenUnlocked) },
             )
-            if (actions.uses(KeyAction.Kind.DO_NOT_DISTURB) || actions.uses(KeyAction.Kind.RINGER_CYCLE)) {
-                SectionHeader("Permissions")
+            val needsDnd = actions.uses(KeyAction.Kind.DO_NOT_DISTURB) || actions.uses(KeyAction.Kind.RINGER_CYCLE)
+            val needsCamera = actions.uses(KeyAction.Kind.QUICK_PHOTO)
+            if (needsDnd || needsCamera) SectionHeader("Permissions")
+            if (needsCamera) {
+                NothingListRow(
+                    "Camera access",
+                    subtitle = if (cameraAccess) "Granted" else "Needed for Quick photo",
+                    trailing = {
+                        NothingButton(
+                            if (cameraAccess) "Manage" else "Allow",
+                            onClick = {
+                                if (cameraAccess) context.startActivity(appInfo(context))
+                                else askCamera.launch(Manifest.permission.CAMERA)
+                            },
+                            variant = if (cameraAccess) ButtonVariant.Ghost else ButtonVariant.Primary,
+                        )
+                    },
+                )
+            }
+            if (needsDnd) {
                 NothingListRow(
                     "Do Not Disturb access",
                     subtitle = if (dndAccess) "Granted" else "Needed for Do Not Disturb and silent mode",
@@ -299,6 +331,10 @@ private fun CustomPattern(pattern: HapticPattern, haptics: KeyHaptics) {
         NothingButton("Try it", onClick = { haptics.play(pattern) }, variant = ButtonVariant.Ghost)
     }
 }
+
+/** This app's page in Settings › Apps, where its permissions are. */
+internal fun appInfo(context: Context): Intent =
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
 
 /** What [action] does, in a line: the app's or link's name where it has one. */
 internal fun actionSummary(context: Context, action: KeyAction): String = when (action) {

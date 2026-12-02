@@ -1,9 +1,12 @@
 package io.github.hassanm0301.nothingisfree.ui.essentialkey
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -41,6 +44,7 @@ import io.github.hassanm0301.nothingisfree.essentialkey.EssentialKeyPreferences
 import io.github.hassanm0301.nothingisfree.essentialkey.KeyAction
 import io.github.hassanm0301.nothingisfree.essentialkey.KeyAction.Kind
 import io.github.hassanm0301.nothingisfree.essentialkey.KeyGesture
+import io.github.hassanm0301.nothingisfree.essentialkey.camera.QuickPhoto
 import io.github.hassanm0301.nothingisfree.essentialkey.title
 import io.github.hassanm0301.nothingisfree.ui.components.ButtonVariant
 import io.github.hassanm0301.nothingisfree.ui.components.NothingButton
@@ -75,6 +79,11 @@ fun ActionPickerScreen(gesture: KeyGesture, insets: PaddingValues, onBack: () ->
     fun pick(action: KeyAction) {
         EssentialKeyPreferences.setAction(gesture, action)
         onBack()
+    }
+
+    // Quick photo is picked whatever the answer: the Permissions row says if access is still missing.
+    val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        pick(KeyAction.of(Kind.QUICK_PHOTO))
     }
 
     if (mode == PickerMode.APPS) {
@@ -131,6 +140,11 @@ fun ActionPickerScreen(gesture: KeyGesture, insets: PaddingValues, onBack: () ->
                             when (kind) {
                                 Kind.LAUNCH_APP -> mode = PickerMode.APPS
                                 Kind.OPEN_LINK -> Unit
+                                Kind.QUICK_PHOTO -> if (QuickPhoto.hasPermission(context)) {
+                                    pick(KeyAction.of(kind))
+                                } else {
+                                    askCamera.launch(Manifest.permission.CAMERA)
+                                }
                                 else -> pick(KeyAction.of(kind))
                             }
                         },

@@ -19,6 +19,10 @@ import android.view.KeyEvent
 import android.widget.Toast
 import androidx.core.net.toUri
 import io.github.hassanm0301.nothingisfree.essentialkey.KeyAction.Kind
+import io.github.hassanm0301.nothingisfree.essentialkey.camera.PhotoResult
+import io.github.hassanm0301.nothingisfree.essentialkey.camera.QuickPhoto
+import io.github.hassanm0301.nothingisfree.essentialkey.camera.QuickPhotoActivity
+import io.github.hassanm0301.nothingisfree.essentialkey.camera.message
 import java.net.URISyntaxException
 
 /**
@@ -66,6 +70,7 @@ class ActionExecutor(private val service: AccessibilityService) {
     private fun run(kind: Kind) {
         when (kind) {
             Kind.CAMERA -> openCamera()
+            Kind.QUICK_PHOTO -> quickPhoto()
             Kind.ASSISTANT -> openAssistant()
             Kind.FLASHLIGHT -> toggleFlashlight()
             Kind.RINGER_CYCLE -> cycleRinger()
@@ -137,6 +142,22 @@ class ActionExecutor(private val service: AccessibilityService) {
             MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA
         }
         start(Intent(action), "No camera app found")
+    }
+
+    /**
+     * Straight from this service, with no screen in the way, unless Android has refused that before:
+     * then from an invisible activity, which costs the hop to the foreground.
+     */
+    private fun quickPhoto() {
+        if (QuickPhoto.blockedInBackground) return quickPhotoActivity()
+        QuickPhoto.take(service, inBackground = true) { result ->
+            if (result == PhotoResult.BLOCKED) quickPhotoActivity() else result.message()?.let(::toast)
+        }
+    }
+
+    private fun quickPhotoActivity() {
+        val intent = Intent(service, QuickPhotoActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        start(intent, "Couldn't start the camera")
     }
 
     private fun openAssistant() {
