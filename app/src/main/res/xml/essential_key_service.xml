@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Essential key (essentialkey/EssentialKeyService). Key events only: it asks for no accessibility
-  event types and can't read window content. Not an accessibility tool, so it says so.
+  Essential key (essentialkey/EssentialKeyService). Key events, and no accessibility event types.
+  Window content and gestures are only for Quick photo (essentialkey/shutter/CameraShutter): it
+  reads the camera app's window for a few seconds to find the shutter and taps it, and only that.
+  flagReportViewIds lets it see the shutter's view id; flagRetrieveInteractiveWindows lets it
+  find the camera's window when that isn't the active one yet. Not an accessibility tool, so it says so.
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagRequestFilterKeyEvents"
+    android:accessibilityFlags="flagRequestFilterKeyEvents|flagReportViewIds|flagRetrieveInteractiveWindows"
+    android:canPerformGestures="true"
     android:canRequestFilterKeyEvents="true"
+    android:canRetrieveWindowContent="true"
     android:description="@string/essential_key_description"
     android:isAccessibilityTool="false"
     android:notificationTimeout="100"

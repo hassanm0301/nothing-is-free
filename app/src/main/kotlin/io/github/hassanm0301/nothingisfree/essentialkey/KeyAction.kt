@@ -42,7 +42,7 @@ sealed interface KeyAction {
             "quick_photo",
             Group.CAMERA,
             "Quick photo",
-            "Takes a photo with the back camera straight away, without opening the camera app",
+            "Opens the camera app and presses its shutter as soon as it shows",
         ),
 
         FLASHLIGHT("toggle_flashlight", Group.TOGGLE, "Flashlight", "Turns the torch on or off"),

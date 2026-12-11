@@ -16,5 +16,5 @@
     <string name="clock_widget_description">The time, the day and date, and your next alarm, in a Nothing font</string>
     <string name="essential_key_name">Essential key</string>
     <string name="essential_key_summary">Runs the actions you pick for the Essential Key</string>
-    <string name="essential_key_description">Runs the actions you pick in Nothing is Free for single, double, triple and long presses of the Essential Key.\n\nIt watches hardware key presses only, to find the Essential Key. It can\'t see what is on screen or what you type, and it sends nothing. The only thing it stores is the photos Quick photo takes, if you give a press that action: they go to your gallery.</string>
+    <string name="essential_key_description">Runs the actions you pick in Nothing is Free for single, double, triple and long presses of the Essential Key.\n\nIt watches hardware key presses only, to find the Essential Key. It stores and sends nothing.\n\nAndroid lists it as able to see the screen and tap, for Quick photo only: after a press with that action it opens the camera app, looks in the camera app\'s window for the shutter button and taps it, for a few seconds at most. It never looks at any other app and never reads what you type.</string>
 </resources>

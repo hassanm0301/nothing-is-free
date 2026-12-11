@@ -11,7 +11,6 @@ import android.os.Looper
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
-import io.github.hassanm0301.nothingisfree.essentialkey.camera.QuickPhoto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -57,7 +56,6 @@ class EssentialKeyService : AccessibilityService() {
                 .collect { (code, map) ->
                     scanCode = code
                     actions = map
-                    if (map.uses(KeyAction.Kind.QUICK_PHOTO)) QuickPhoto.prewarm(this@EssentialKeyService)
                     rebuildClassifier()
                 }
         }
@@ -98,27 +96,20 @@ class EssentialKeyService : AccessibilityService() {
         return true
     }
 
-    /**
-     * Like a physical button, the buzz confirms the press itself, unless it's set to wait for an
-     * action. If a gesture takes a quick photo, the camera starts opening now, while the gesture is
-     * still being worked out, so the photo needn't wait for it.
-     */
+    /** Like a physical button, the buzz confirms the press itself, unless it's set to wait for an action. */
     private fun onPress() {
-        if (ignoredWhileLocked()) return
         val settings = EssentialKeyPreferences.haptics.value
-        if (!settings.onActionOnly && actions.activeGestures().isNotEmpty()) {
+        if (!settings.onActionOnly && actions.activeGestures().isNotEmpty() && !ignoredWhileLocked()) {
             haptics.perform(settings.strength, settings.pattern)
         }
-        if (!KeyEventStream.testing && actions.uses(KeyAction.Kind.QUICK_PHOTO)) QuickPhoto.warmUp(this)
     }
 
     private fun onGesture(gesture: KeyGesture) {
         KeyEventStream.publish(ObservedGesture(gesture, System.currentTimeMillis()))
         val suppressed = KeyEventStream.testing || suppressNext
         suppressNext = false
-        val action = if (suppressed || ignoredWhileLocked()) KeyAction.None else actions.actionFor(gesture)
-        if (action.kind != KeyAction.Kind.QUICK_PHOTO && actions.uses(KeyAction.Kind.QUICK_PHOTO)) QuickPhoto.coolDown()
-        if (action == KeyAction.None) return
+        if (suppressed || ignoredWhileLocked()) return
+        val action = actions.actionFor(gesture)
         val settings = EssentialKeyPreferences.haptics.value
         if (settings.onActionOnly && action != KeyAction.None) haptics.perform(settings.strength, settings.pattern)
         executor.execute(action)
@@ -158,7 +149,6 @@ class EssentialKeyService : AccessibilityService() {
         handler.removeCallbacksAndMessages(null)
         scope.cancel()
         if (::executor.isInitialized) executor.release()
-        QuickPhoto.release()
     }
 
     companion object {
